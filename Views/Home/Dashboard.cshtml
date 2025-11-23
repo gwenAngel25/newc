@@ -1,0 +1,105 @@
+﻿@model IEnumerable<AttendanceSystem.Models.Attendance>
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<h3 class="text-center text-primary mb-4">Instructor Dashboard</h3>
+<p class="text-center text-primary mb-4">Welcome, @ViewBag.Username</p>
+
+<div class="mb-3">
+    <a asp-action="PendingUsers" class="btn btn-primary">
+        <i class="fas fa-user-clock"></i> Manage Pending Users
+    </a>
+    <a asp-action="AddAttendance" class="btn btn-success">
+        <i class="fas fa-plus"></i> Add Attendance
+    </a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card shadow">
+    <div class="card-body">
+        <h5 class="card-title">Attendance Records</h5>
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped table-hover">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Student</th>
+                        <th>Student No.</th>
+                        <th>Subject</th>
+                        <th>Date</th>
+                        <th>Time In</th>
+                        <th>Time Out</th>
+                        <th>Duration (hrs)</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@(item.User?.Name ?? "—")</td>
+                                <td>@(item.User?.StudentNumber ?? "—")</td>
+                                <td>@(item.Subject?.SubjectName ?? "—")</td>
+                                <td>@item.Date.ToShortDateString()</td>
+                                <td>@item.TimeIn.ToString(@"hh\:mm")</td>
+                                <td>@(item.TimeOut?.ToString(@"hh\:mm") ?? "Not set")</td>
+                                <td>@(item.TotalHours?.ToString("0.00") ?? "N/A")</td>
+                                <td>
+                                    <span class="badge bg-@GetStatusBadgeClass(item.Status)">
+                                        @item.Status
+                                    </span>
+                                </td>
+                                <td>
+                                    <a asp-action="EditAttendance" asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-warning">
+                                        <i class="fas fa-edit"></i> Edit
+                                    </a>
+                                    <form asp-action="DeleteAttendance" method="post" style="display:inline;">
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <button type="submit" class="btn btn-sm btn-danger"
+                                                onclick="return confirm('Are you sure you want to delete this record?')">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center text-muted">
+                                <i class="fas fa-info-circle"></i> No attendance records found
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@functions {
+    string GetStatusBadgeClass(AttendanceSystem.Models.AttendanceStatus status)
+    {
+        return status switch
+        {
+            AttendanceSystem.Models.AttendanceStatus.Present => "success",
+            AttendanceSystem.Models.AttendanceStatus.Late => "warning",
+            AttendanceSystem.Models.AttendanceStatus.Absent => "danger",
+            AttendanceSystem.Models.AttendanceStatus.Excused => "info",
+            AttendanceSystem.Models.AttendanceStatus.HalfDay => "secondary",
+            _ => "secondary"
+        };
+    }
+}
